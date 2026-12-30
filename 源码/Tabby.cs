@@ -6,7 +6,7 @@ using System.Windows.Media;
 // All positions in a 360 x 282 local coordinate system.
 public class Tabby {
     DrawingContext d;
-    const string Ink = "#392F32", Stripe = "#605957", White = "#FFF5DE";
+    const string Ink = "#392B2B", Stripe = "#6B4939", White = "#FFF8EE";
     static Dictionary<string, Brush> brushes = new Dictionary<string, Brush>();
     static Dictionary<string, Geometry> shapes = new Dictionary<string, Geometry>();
     static Dictionary<string, Pen> pens = new Dictionary<string, Pen>();
@@ -73,7 +73,7 @@ public class Tabby {
         } else {
             d.PushTransform(new ScaleTransform(1,open));
             const string lid="M-23,-11 Q-2,-24 18,-1 L20,11 Q-13,21 -23,-11 Z";
-            Path(lid,"#727452/#CAD38C");
+            Path(lid,"#6D9FC5/#D7F0FA");
             d.PushClip(Shape(lid));
             Oval(-2+look,down,14.4,18.5,"#282428");
             Oval(-8+look,-7+down,4.2,4.2,"#FFFFF8");
@@ -87,19 +87,22 @@ public class Tabby {
     }
     void Face(double t,double alert,double happy,double sleep,double dx,double dy) {
         const string head="M66,85 Q51,51 56,23 Q57,13 69,17 Q92,21 124,49 Q166,39 208,49 C231,28 260,13 270,17 Q282,21 266,85 Q279,104 276,119 L282,128 L275,129 L278,138 Q265,179 179,184 Q166,187 153,184 Q76,182 54,140 L57,133 L49,132 L56,120 Q53,106 66,85 Z";
-        Path(head,"#A59F9C/#E2D5C4",Ink,4.6);
+        Path(head,"#C4A78B/#F6EBDD",Ink,4.6);
         d.PushClip(Shape(head));
-        Path("M45,135 Q62,157 112,160 L125,145 Q164,136 207,145 L222,160 Q266,155 287,129 L293,198 H42 Z","#AC988B");
-        Path("M84,141 C108,129 119,122 140,125 Q166,115 192,125 C215,122 226,133 248,141 Q227,175 166,186 Q106,176 84,141 Z","#F2DEC2/#FFF4DE");
-        Path("M136,42 Q162,38 191,43 Q179,58 178,73 L174,70 Q170,83 166,89 L161,80 L158,83 Q153,57 136,42 Z","#534E4C");
+        Path("M45,135 Q62,157 112,160 L125,145 Q164,136 207,145 L222,160 Q266,155 287,129 L293,198 H42 Z","#B99A7F");
+        Path("M84,141 C108,129 119,122 140,125 Q166,115 192,125 C215,122 226,133 248,141 Q227,175 166,186 Q106,176 84,141 Z","#FFF8EE/#FFFDF8");
+        Path("M136,42 Q162,38 191,43 Q179,58 178,73 L174,70 Q170,83 166,89 L161,80 L158,83 Q153,57 136,42 Z","#6A4637");
+        // Brown mask patches and a white blaze follow the supplied ragdoll references.
+        Path("M61,84 Q83,59 122,73 Q114,92 107,122 Q83,119 60,105 Z","#765142/#B38365");
+        Path("M151,43 Q166,35 181,43 Q176,71 175,104 Q169,119 163,108 Q157,76 151,43 Z","#FFFDF7");
         Path("M157,42 Q166,62 164,69 L170,43 Z","#817872");
         double cycle=t%4.8;
         double blink=Ease((cycle-3.95)/.09)*(1-Ease((cycle-4.10)/.13));
         double open=(.55+.45*alert)*(1-blink)*(1-happy)*(1-sleep);
         for(int i=-1;i<=1;i+=2) {
             Flip(i);
-            Path("M55,14 Q76,12 124,53 Q82,60 62,96 Z","#77706D");
-            Path("M66,28 Q86,32 111,55 Q85,63 72,80 Q63,55 66,28 Z","#C38177/#F5B8A5","#5F4948",2.8);
+            Path("M55,14 Q76,12 124,53 Q82,60 62,96 Z","#6B493C/#B98F73");
+            Path("M66,28 Q86,32 111,55 Q85,63 72,80 Q63,55 66,28 Z","#A96F6B/#F5B8A5","#5F4948",2.8);
             Path("M71,72 L70,54 L81,63 L78,52 L96,62 L84,76 Z","#F8DDC6");
             Path("M76,80 Q102,51 135,64 Q145,72 151,99 Q129,84 102,96 L77,93 L88,88 Z","#D6CDC0/#ECE2D1");
             Path("M123,46 Q129,68 146,87 Q133,83 129,74 L131,84 Q119,70 113,45 Z",Stripe);
@@ -182,7 +185,7 @@ public class Tabby {
         Oval(173,256,145,11,"#2831242B");
         Tail(t,alert+happy);
         Path("M68,209 Q52,110 164,116 Q276,107 264,211 Z","#8F8480/#C2B5A1",Ink,4.5);
-        Path("M116,151 Q166,166 216,151 L197,203 H135 Z","#F5E7CD");
+        Path("M116,151 Q166,166 216,151 L206,208 Q190,229 166,236 Q142,229 126,208 Z","#FFF7EC/#FFFDF8");
         Move(dx*.7,1.65*bob+3.8*tap-1.6*happy+14*sleep);
         d.PushTransform(new RotateTransform((left-right)*2.8-4.2*happy+4*sleep,166,147));
         Face(t,alert,happy,sleep,dx,dy);
