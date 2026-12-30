@@ -1,0 +1,5 @@
+# Build outputs and generated previews
+猫咪同桌.exe
+源码/Preview.exe
+源码/*.pdb
+*.log
