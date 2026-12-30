@@ -1,9 +1,6 @@
-# Build outputs and generated previews
-猫咪同桌.exe
+猫咪同桌-写实版.exe
+cat-desktop-realistic.exe
 源码/Preview.exe
 源码/*.pdb
 *.log
-
-# Local photo test inputs and backups (not redistributed)
-测试素材/
-测试备份/
+frames/

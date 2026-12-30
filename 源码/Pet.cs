@@ -30,7 +30,7 @@ internal static class Rhythm {
         uint size=48;
         EventData data;
         uint bytes=GetRawInputData(handle,0x10000003,out data,ref size,24);
-        return bytes==40 && data.type==1 && (data.flags & 1)==0;
+        return bytes>=40 && bytes<=48 && data.type==1 && (data.flags & 1)==0;
     }
 }
 
@@ -38,12 +38,21 @@ public class CatView : FrameworkElement {
     readonly Tabby art=new Tabby();
     readonly Stopwatch time=Stopwatch.StartNew();
     readonly DispatcherTimer timer=new DispatcherTimer(DispatcherPriority.Render);
-    double lastLeft=-10,lastRight=-10,lastPet=-10,lastAction,dx,dy;
+    double lastLeft=-10,lastRight=-10,lastPet=-10,lastAction,lastSignal=-10;
     bool nextLeft=true;
-    public bool Linked;
+    public bool Linked,Received;
+    public void SetLinked(bool enabled){
+        Linked=enabled;Received=false;lastSignal=-10;lastAction=Now;lastPet=-10;
+        InvalidateVisual();
+    }
+    public void OnKeyboardPress(){
+        if(!Linked)return;
+        lastSignal=Now;Received=true;Tap();
+    }
     double Now {get{return time.Elapsed.TotalSeconds;}}
     public CatView() {
-        Width=360;Height=282;Cursor=Cursors.Hand;
+        Width=320;Height=348;
+        RenderOptions.SetBitmapScalingMode(this,BitmapScalingMode.HighQuality);Cursor=Cursors.Hand;
         timer.Tick+=delegate{InvalidateVisual();};
         Loaded+=delegate{timer.Start();};
         Unloaded+=delegate{timer.Stop();};
@@ -63,12 +72,8 @@ public class CatView : FrameworkElement {
     public void Rest(){lastPet=lastLeft=lastRight=-10;lastAction=Now-40;InvalidateVisual();}
     protected override void OnRender(DrawingContext dc){
         double t=Now;
-        Point mouse=Mouse.GetPosition(this);
-        bool watching=IsMouseOver && t-lastAction<40;
-        dx+=((watching?Math.Max(-4,Math.Min(4,(mouse.X-166)/25)):0)-dx)*.24;
-        dy+=((watching?Math.Max(-3,Math.Min(3,(mouse.Y-111)/31)):0)-dy)*.24;
-        art.Draw(dc,t,t-lastLeft,t-lastRight,t-lastPet,t-lastAction,Linked,dx,dy);
-        Pace(t-lastAction<1.3?16:(t-lastAction>42?100:50));
+        art.Draw(dc,t,t-lastLeft,t-lastRight,t-lastPet,t-lastAction,Linked,Received,t-lastSignal);
+        Pace(t-lastAction<1.3?24:(t-lastAction>40?120:85));
     }
 }
 
@@ -95,21 +100,22 @@ public class PetWindow : Window {
     }
     void SetSize(double factor){
         double x=Left+Width/2,y=Top+Height;
-        Width=360*factor;Height=282*factor;
+        Width=320*factor;Height=348*factor;
         if(!double.IsNaN(x)){Left=x-Width/2;Top=y-Height;KeepVisible();}
     }
     void Label(){
         sync.Header=cat.Linked?"关闭键盘跟打":"开启键盘跟打";
-        cat.ToolTip=cat.Linked?"跟打中 · 右键可关闭":"点头摸摸 · 拖动换位置 · 右键开启跟打";
+        cat.ToolTip=cat.Linked?"点下方按钮暂停 · 右键可退出":"点下方按钮开启跟打 · 按住可拖动";
     }
     public PetWindow(){
-        Title="猫咪同桌";
+        Title="猫咪同桌 · 写实版";
         WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;
         Background=Brushes.Transparent;AllowsTransparency=true;
         ShowActivated=false;ShowInTaskbar=false;Topmost=true;
         WindowStartupLocation=WindowStartupLocation.Manual;
-        Width=288;Height=225.6;
+        Width=288;Height=313.2;
         Left=SystemParameters.WorkArea.Right-Width-22;
+        if(Process.GetProcessesByName("猫咪同桌").Length>0)Left=Math.Max(SystemParameters.WorkArea.Left,Left-310);
         Top=SystemParameters.WorkArea.Bottom-Height-12;
         Content=new Viewbox{Child=cat};
         ToolTipService.SetInitialShowDelay(cat,1200);
@@ -119,14 +125,14 @@ public class PetWindow : Window {
             if(!Rhythm.Switch(source.Handle,!cat.Linked)){
                 MessageBox.Show("切换跟打失败，请退出后重新打开。","猫咪同桌");return;
             }
-            cat.Linked=!cat.Linked;Label();if(cat.Linked)cat.Tap();else cat.Pet();
+            cat.SetLinked(!cat.Linked);Label();
         };
         menu.Items.Add(sync);
         Item("摸摸头",cat.Pet);
         Item("打个盹",cat.Rest);
         menu.Items.Add(new Separator());
-        Item("小号",delegate{SetSize(.57);});
-        Item("中号",delegate{SetSize(.8);});
+        Item("小号",delegate{SetSize(.68);});
+        Item("中号",delegate{SetSize(.9);});
         Item("大号",delegate{SetSize(1.2);});
         menu.Items.Add(new Separator());
         Item("退出猫咪同桌",Close);
@@ -144,11 +150,16 @@ public class PetWindow : Window {
         cat.LostMouseCapture+=delegate{pressed=false;};
         cat.MouseLeftButtonUp+=delegate(object o,MouseButtonEventArgs e){
             if(!pressed)return;
-            bool tap=e.GetPosition(cat).Y>=190;
+            Point pos=e.GetPosition(cat);
             cat.ReleaseMouseCapture();
-            if(drag)KeepVisible();else {if(tap)cat.Tap();else cat.Pet();}
+            if(drag)KeepVisible();else ClickAt(pos);
             e.Handled=true;
         };
+    }
+    internal void ClickAt(Point pos){
+        if(Tabby.Button.Contains(pos)) sync.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        else if(pos.Y>=250)cat.Tap();
+        else cat.Pet();
     }
     protected override void OnSourceInitialized(EventArgs e){
         base.OnSourceInitialized(e);
@@ -157,7 +168,7 @@ public class PetWindow : Window {
     }
     IntPtr Messages(IntPtr window,int msg,IntPtr w,IntPtr l,ref bool handled){
         if(msg==0x21){handled=true;return new IntPtr(3);}
-        if(msg==0xFF && cat.Linked && Rhythm.IsDown(l))cat.Tap();
+        if(msg==0xFF && cat.Linked && Rhythm.IsDown(l))cat.OnKeyboardPress();
         return IntPtr.Zero;
     }
     protected override void OnClosed(EventArgs e){
@@ -167,12 +178,14 @@ public class PetWindow : Window {
     }
     [STAThread]public static void Main(){
         bool created;
-        using(var guard=new System.Threading.Mutex(true,@"Local\SilverTabbyDesk_6E7C",out created)){
+        using(var guard=new System.Threading.Mutex(true,@"Local\SilverTabbyPhoto_6E7C",out created)){
             if(!created)return;
             new Application().Run(new PetWindow());
             GC.KeepAlive(guard);
         }
     }
 }
+
+
 
 

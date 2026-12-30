@@ -15,18 +15,18 @@ class Preview {
             double onset=1+i*.19;
             if(t>=onset){if(i%2==0)l=onset;else r=onset;}
         }
-        art.Draw(d,t,t-l,t-r,t<4.1?20:t-4.1,t>=5.5?40+t-5.5:0,true,0,0);
+        art.Draw(d,t,t-l,t-r,t<4.1?20:t-4.1,t>=5.5?40+t-5.5:0,t>.52,t>=1,t-Math.Max(l,r));
     }
     static void Render(string file,double[] times,int scale,bool background){
         DrawingVisual visual=new DrawingVisual();
         using(var d=visual.RenderOpen()){
-            if(background)d.DrawRectangle(Tabby.Paint("#FAF6EB/#E0EFE9"),null,new Rect(0,0,360*times.Length,282));
+            if(background)d.DrawRectangle(Tabby.Paint("#E5EBDD"),null,new Rect(0,0,320*times.Length,348));
             foreach(double t in times){
-                Frame(d,t);d.PushTransform(new TranslateTransform(360,0));
+                Frame(d,t);d.PushTransform(new TranslateTransform(320,0));
             }
             foreach(double t in times)d.Pop();
         }
-        var bmp=new RenderTargetBitmap(360*scale*times.Length,282*scale,96*scale,96*scale,PixelFormats.Pbgra32);
+        var bmp=new RenderTargetBitmap(320*scale*times.Length,348*scale,96*scale,96*scale,PixelFormats.Pbgra32);
         bmp.Render(visual);
         var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));
         using(var f=File.Create(file))png.Save(f);
@@ -34,8 +34,8 @@ class Preview {
     static void IconFile(){
         var v=new DrawingVisual();
         using(var d=v.RenderOpen()){
-            d.PushTransform(new TranslateTransform(-46,25));
-            art.Draw(d,0,1,10,10,0,false,0,0);
+            d.PushTransform(new TranslateTransform(-32,-12));
+            art.Draw(d,0,1,10,10,0,false,false,10);
             d.Pop();
         }
         var bmp=new RenderTargetBitmap(256,256,96,96,PixelFormats.Pbgra32);
@@ -57,30 +57,34 @@ class Preview {
             var cat=(CatView)((Viewbox)window.Content).Child;
             if(cat.Linked)throw new Exception("input on at startup");
             var sync=(MenuItem)cat.ContextMenu.Items[0];
+            window.ClickAt(new Point(160,320));
+            if(!cat.Linked||cat.Received)throw new Exception("register");
+            cat.OnKeyboardPress();
+            if(!cat.Received)throw new Exception("animated input");
             sync.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            if(!cat.Linked)throw new Exception("register");
-            sync.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            if(cat.Linked)throw new Exception("unregister");
+            cat.OnKeyboardPress();if(cat.Linked||cat.Received)throw new Exception("unregister");
             Console.WriteLine("PASS hidden window + opt-in register and unregister");
             cat.Pet();cat.Rest();cat.Tap();
-            if(Tabby.Strike(0)!=0 || Tabby.Strike(.075)!=1 || Tabby.Strike(.22)!=0)throw new Exception("timing");
+            if(Tabby.Pose(1,.05,2,3,0)!=1||Tabby.Pose(1,1,.05,3,0)!=2||Tabby.Pose(1,.18,1,3,0)!=0||Tabby.Pose(1,3,3,4,42)!=3)throw new Exception("pose");
             window.Opacity=0; window.Show(); window.UpdateLayout();
             foreach(int index in new int[]{4,5,6}){
                 ((MenuItem)cat.ContextMenu.Items[index]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 window.UpdateLayout();
             }
-            if(window.Width!=432)throw new Exception("resize");
+            if(window.Width!=384)throw new Exception("resize");
             window.Close();
             Console.WriteLine("PASS pet, rest, strike envelope, show, resize, close");
             return;
         }
-        IconFile();Render("动作预览.png",new[]{.3,1.075,4.55,7.1},1,true);
-        Render("小猫.png",new[]{1.265},2,false);
+        IconFile();Render("动作预览.png",new[]{.3,1.075,1.26,4.55},1,true);
+        Render("小猫.png",new[]{1.25},2,false);
         if(args.Length>0){
             Directory.CreateDirectory("frames");
             for(int i=0;i<192;i++)Render("frames/"+i.ToString("D3")+".png",new[]{i/24.0},1,true);
         }
     }
 }
+
+
 
 
